@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Topogen — Topographic Wallpaper Generator</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "simplex-noise": "https://esm.sh/simplex-noise@4",
+      "d3-contour":    "https://esm.sh/d3-contour@4",
+      "d3-array":      "https://esm.sh/d3-array@3",
+      "d3-color":      "https://esm.sh/d3-color@3",
+      "d3-interpolate":"https://esm.sh/d3-interpolate@3",
+      "d3-scale":      "https://esm.sh/d3-scale@4",
+      "d3-scale-chromatic": "https://esm.sh/d3-scale-chromatic@3"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Sidebar ── -->
+  <aside id="sidebar">
+    <div id="sidebar-header">
+      <h1>Topogen</h1>
+      <div class="btn-group">
+        <button class="btn btn-sm" id="randomize">&#9684; Randomize</button>
+      </div>
+    </div>
+
+    <div id="sidebar-scroll">
+
+      <!-- Terrain -->
+      <div class="section" id="sec-terrain">
+        <div class="section-header" onclick="toggleSection('sec-terrain')">
+          Terrain <span class="section-toggle">▾</span>
+        </div>
+        <div class="section-body">
+          <div id="seed-row">
+            <label style="min-width:auto;margin-right:4px;">Seed</label>
+            <input type="number" id="seed" step="1">
+          </div>
+          <div class="row">
+            <label>Noise Scale</label>
+            <input type="range" id="scale">
+            <span class="val" id="scaleVal"></span>
+          </div>
+          <div class="row">
+            <label>Octaves</label>
+            <input type="range" id="octaves">
+            <span class="val" id="octavesVal"></span>
+          </div>
+          <div class="row">
+            <label>Lacunarity</label>
+            <input type="range" id="lacunarity">
+            <span class="val" id="lacunarityVal"></span>
+          </div>
+          <div class="row">
+            <label>Persistence</label>
+            <input type="range" id="persistence">
+            <span class="val" id="persistenceVal"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contours -->
+      <div class="section" id="sec-contours">
+        <div class="section-header" onclick="toggleSection('sec-contours')">
+          Contours <span class="section-toggle">▾</span>
+        </div>
+        <div class="section-body">
+          <div class="row">
+            <label>Levels</label>
+            <input type="range" id="levels">
+            <span class="val" id="levelsVal"></span>
+          </div>
+          <div class="row">
+            <label>Smooth</label>
+            <input type="checkbox" id="smoothing">
+          </div>
+          <div class="row">
+            <label>Index Contours</label>
+            <input type="checkbox" id="indexEnabled">
+          </div>
+          <div class="row">
+            <label>Index Every N</label>
+            <input type="range" id="indexInterval">
+            <span class="val" id="indexIntervalVal"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Render mode -->
+      <div class="section" id="sec-rendermode">
+        <div class="section-header" onclick="toggleSection('sec-rendermode')">
+          Render Mode <span class="section-toggle">▾</span>
+        </div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label class="radio-btn">
+              <input type="radio" name="renderMode" value="line" checked> Lines
+            </label>
+            <label class="radio-btn">
+              <input type="radio" name="renderMode" value="filled"> Filled
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Line style -->
+      <div class="section" id="sec-lines">
+        <div class="section-header" onclick="toggleSection('sec-lines')">
+          Line Style <span class="section-toggle">▾</span>
+        </div>
+        <div class="section-body">
+          <div class="row">
+            <label>Color Mode</label>
+            <select id="lineMode">
+              <option value="solid">Solid</option>
+              <option value="elevation">By Elevation</option>
+              <option value="gradient">Gradient</option>
+            </select>
+          </div>
+          <div class="row">
+            <label>Line Color</label>
+            <input type="color" id="lineColor">
+          </div>
+          <div class="row">
+            <label>Color 2 (grad)</label>
+            <input type="color" id="lineColor2">
+          </div>
+          <div class="row">
+            <label>Palette</label>
+            <select id="palette"></select>
+          </div>
+          <div class="row">
+            <label>Opacity</label>
+            <input type="range" id="lineOpacity">
+            <span class="val" id="lineOpacityVal"></span>
+          </div>
+          <div class="row">
+            <label>Thickness</label>
+            <input type="range" id="lineWidth">
+            <span class="val" id="lineWidthVal"></span>
+          </div>
+          <div class="row">
+            <label>Index Width</label>
+            <input type="range" id="indexLineWidth">
+            <span class="val" id="indexLineWidthVal"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Background -->
+      <div class="section" id="sec-bg">
+        <div class="section-header" onclick="toggleSection('sec-bg')">
+          Background <span class="section-toggle">▾</span>
+        </div>
+        <div class="section-body">
+          <div class="row">
+            <label>Mode</label>
+            <select id="bgMode">
+              <option value="solid">Solid</option>
+              <option value="gradient">Gradient</option>
+              <option value="transparent">Transparent</option>
+            </select>
+          </div>
+          <div class="row">
+            <label>BG Color 1</label>
+            <input type="color" id="bgColor">
+          </div>
+          <div class="row">
+            <label>BG Color 2</label>
+            <input type="color" id="bgColor2">
+          </div>
+          <div class="row">
+            <label>Angle</label>
+            <input type="range" id="bgAngle" min="0" max="360" step="1">
+            <span class="val" id="bgAngleVal"></span>
+          </div>
+          <div class="row">
+            <button class="btn btn-sm" id="invertColors" style="flex:1;">⇄ Swap Line / BG</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export -->
+      <div class="section" id="sec-export">
+        <div class="section-header" onclick="toggleSection('sec-export')">
+          Export <span class="section-toggle">▾</span>
+        </div>
+        <div class="section-body">
+          <div class="row">
+            <label>Resolution</label>
+            <select id="exportResolution"></select>
+          </div>
+          <div id="customResWrap" class="row" style="padding-left:110px;">
+            <input type="number" id="exportCustomW" placeholder="W" min="1">
+            <span>×</span>
+            <input type="number" id="exportCustomH" placeholder="H" min="1">
+          </div>
+          <div class="row">
+            <label>Format</label>
+            <select id="exportFormat">
+              <option value="png">PNG</option>
+              <option value="jpeg">JPEG</option>
+              <option value="webp">WebP</option>
+              <option value="svg">SVG (vector)</option>
+            </select>
+          </div>
+          <div class="row" id="qualityRow">
+            <label>Quality</label>
+            <input type="range" id="exportQuality">
+            <span class="val" id="exportQualityVal"></span>
+          </div>
+          <div class="row">
+            <label>DPI</label>
+            <input type="range" id="exportDpi">
+            <span class="val" id="exportDpiVal"></span>
+          </div>
+          <div class="row">
+            <button class="btn btn-accent" id="btnExport" style="flex:1;">&#8659; Export</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /sidebar-scroll -->
+  </aside>
+
+  <!-- ── Preview ── -->
+  <main id="preview-wrap">
+    <canvas id="preview"></canvas>
+  </main>
+
+</div>
+
+<!-- Mobile toggle -->
+<button class="btn btn-sm" id="toggleSidebar">&#9776;</button>
+
+<script>
+  function toggleSection(id) {
+    document.getElementById(id).classList.toggle('collapsed');
+  }
+</script>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
